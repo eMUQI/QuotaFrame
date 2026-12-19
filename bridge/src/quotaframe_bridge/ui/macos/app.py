@@ -185,7 +185,7 @@ class MenuBarApplication(FirmwareUpdateActions):
         self._shell.dispatch(show)
         return await decision
 
-    def _set_firmware_action(self, label: str, enabled: bool, detail: str) -> None:
+    def _set_firmware_action(self, label: str, enabled: bool, detail: str | None) -> None:
         graph = self._graph
         device = None if graph is None else graph.get(label)
         self._shell.dispatch(lambda: self._controller.set_firmware_action(label, enabled, detail)

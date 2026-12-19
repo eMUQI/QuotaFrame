@@ -8,7 +8,8 @@ import logging
 import os
 
 from quotaframe_bridge.i18n import tr
-from quotaframe_bridge.service.ota import UpgradeError
+from quotaframe_bridge.protocol.messages import VIBE_UPDATE_CAPABILITY
+from quotaframe_bridge.service.ota import UpgradeError, VibeManagedFirmware
 from quotaframe_bridge.service.firmware_install import install_firmware
 from quotaframe_bridge.sources.firmware_release import catalog_url
 from quotaframe_bridge.sources.firmware_release import FirmwareReleaseError
@@ -76,10 +77,13 @@ class FirmwareUpdateActions:
         label = address if device is None else device.name
         session = None if device is None else device.session
         manager = None if device is None else device.manager
-        manifest_url = self._firmware_manifest_url()
         if session is None or manager is None:
             self._notify_firmware(tr("firmware_failed"), tr("device_unavailable", label=label))
             return
+        device_status = manager.device_status
+        if device_status is not None and VIBE_UPDATE_CAPABILITY in device_status.capabilities:
+            return
+        manifest_url = self._firmware_manifest_url()
         if not manifest_url:
             self._notify_firmware(
                 tr("firmware_unavailable"), tr("firmware_not_configured")
@@ -88,7 +92,6 @@ class FirmwareUpdateActions:
         if getattr(session, "exclusive_active", False) or device.update_task is not None:
             self._notify_firmware(tr("firmware_failed"), tr("updating"))
             return
-        device_status = manager.device_status
         if (
             device_status is None
             or "ota.folder.v1" not in device_status.capabilities
@@ -131,6 +134,8 @@ class FirmwareUpdateActions:
             raise
         except TimeoutError:
             notification = (tr("firmware_failed"), tr("firmware_download_timeout"))
+        except VibeManagedFirmware:
+            pass
         except (FirmwareReleaseError, UpgradeError, RuntimeError) as exc:
             notification = (tr("firmware_failed"), f"{label}：{exc}")
         except Exception:
@@ -159,12 +164,17 @@ class FirmwareUpdateActions:
     def _publish_firmware_actions(
         self, graph: TrayServiceGraph
     ) -> None:
-        manifest_configured = bool(self._firmware_manifest_url())
+        manifest_configured = None
         for device in graph.devices:
             label = device.name
             manager = device.manager
             session = device.session
             device_status = manager.device_status
+            if device_status is not None and VIBE_UPDATE_CAPABILITY in device_status.capabilities:
+                self._set_firmware_action(device.address, False, None)
+                continue
+            if manifest_configured is None:
+                manifest_configured = bool(self._firmware_manifest_url())
             capable = (
                 manager.connected
                 and device_status is not None
@@ -195,7 +205,7 @@ class FirmwareUpdateActions:
 
     async def _monitor_firmware_updates(self) -> None:
         try:
-            await self._firmware_update_monitor.run()
+            await self._firmware_update_monitor.run(self._has_firmware_update_device)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -203,6 +213,17 @@ class FirmwareUpdateActions:
                 "automatic firmware update monitor stopped: %s",
                 type(exc).__name__,
             )
+
+    def _has_firmware_update_device(self) -> bool:
+        if self._graph is None:
+            return False
+        return any(
+            device.manager.connected
+            and (status := device.manager.device_status) is not None
+            and "ota.folder.v1" in status.capabilities
+            and VIBE_UPDATE_CAPABILITY not in status.capabilities
+            for device in self._graph.devices
+        )
 
     @staticmethod
     def _firmware_confirmation_text(device, status, image):
@@ -217,7 +238,7 @@ class FirmwareUpdateActions:
     async def _confirm_firmware(self, device, status, image) -> bool:
         raise NotImplementedError
 
-    def _set_firmware_action(self, label: str, enabled: bool, detail: str) -> None:
+    def _set_firmware_action(self, label: str, enabled: bool, detail: str | None) -> None:
         raise NotImplementedError
 
     def _notify_firmware(self, title: str, body: str) -> None:

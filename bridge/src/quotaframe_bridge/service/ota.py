@@ -12,7 +12,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Protocol
 
-from quotaframe_bridge.protocol.messages import CommandRejected, DeviceStatus, Sequence
+from quotaframe_bridge.protocol.messages import CommandRejected, DeviceStatus, Sequence, VIBE_UPDATE_CAPABILITY
 from quotaframe_bridge.protocol.ota_messages import (
     FOLDER_PUSH_BLOCK_BYTES,
     FOLDER_PUSH_FIRMWARE_PATH,
@@ -36,6 +36,10 @@ logger = logging.getLogger(__name__)
 
 class UpgradeError(RuntimeError):
     """A sanitized OTA preflight, transfer, or verification failure."""
+
+
+class VibeManagedFirmware(UpgradeError):
+    """The device assigns firmware updates to Mosaico Vibe Mode."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,6 +134,9 @@ class OtaService:
         try:
             async with asyncio.timeout_at(deadline):
                 return await self._upgrade(transport, image, payload, progress)
+        except VibeManagedFirmware:
+            # A reconnect can expose a different update channel. No BLE cleanup applies there.
+            raise
         except (Exception, asyncio.CancelledError) as exc:
             logger.warning(
                 "firmware update interrupted: target=%s version=%s error=%s",
@@ -279,9 +286,20 @@ class OtaService:
             raise UpgradeError("firmware image exceeds the OTA transfer limit")
 
     @staticmethod
-    def _require_compatible(status: DeviceStatus, image: FirmwareImage) -> None:
+    def _require_bridge_channel(status: DeviceStatus) -> None:
+        if VIBE_UPDATE_CAPABILITY in status.capabilities:
+            raise VibeManagedFirmware("update this device in Mosaico Vibe Mode")
+
+    @staticmethod
+    def require_update_support(status: DeviceStatus) -> None:
+        """Reject devices without the firmware update capability and status."""
+        OtaService._require_bridge_channel(status)
         if "ota.folder.v1" not in status.capabilities or status.ota is None:
             raise UpgradeError("connected device does not support firmware updates")
+
+    @staticmethod
+    def _require_compatible(status: DeviceStatus, image: FirmwareImage) -> None:
+        OtaService.require_update_support(status)
         if not status.secure or status.firmware_project != image.firmware_project:
             raise UpgradeError("firmware project does not match connected device")
         if status.target != image.target:
@@ -302,6 +320,7 @@ class OtaService:
             async with asyncio.timeout(self.confirm_timeout):
                 while True:
                     current = await self._status(transport, "firmware confirmation link lost")
+                    self._require_bridge_channel(current)
                     if current.ota is None:
                         raise UpgradeError("device stopped reporting firmware update status")
                     if current.ota.phase == "receiving":
@@ -327,6 +346,7 @@ class OtaService:
                     except Exception:
                         await transport.connect()
                     else:
+                        self._require_bridge_channel(current)
                         if current.ota is not None and current.ota.error:
                             raise UpgradeError(self._public_error(current.ota.error))
                         if (current.firmware_version.removeprefix("v") == image.version and current.boot_valid
@@ -356,6 +376,7 @@ class OtaService:
             current = await transport.query_status()
         except Exception:
             return None
+        OtaService._require_bridge_channel(current)
         if current.ota is None or not current.ota.error:
             return None
         return OtaService._public_error(current.ota.error)

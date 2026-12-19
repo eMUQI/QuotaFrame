@@ -39,6 +39,63 @@ class InstallationTests(unittest.IsolatedAsyncioTestCase):
         return await install_firmware(self.graph, self.device, "catalog", self.confirm,
                                       lambda value: None, source=self.source)
 
+    async def test_no_update_capability_skips_catalog_and_firmware_download(self):
+        self.link.statuses[0] = replace(
+            status(target="esp_mosaico"),
+            capabilities=frozenset({"usage.v1"}),
+            ota=None,
+        )
+        with self.assertRaisesRegex(UpgradeError, "does not support firmware updates"):
+            await self.install()
+        self.source.fetch_manifest.assert_not_awaited()
+        self.source.download_image.assert_not_awaited()
+        self.confirm.assert_not_awaited()
+        self.assertEqual(self.link.sent, [])
+
+    async def test_vibe_mode_owns_updates_even_with_conflicting_capabilities(self):
+        current = status(target="esp_mosaico")
+        self.link.statuses[0] = replace(
+            current, capabilities=current.capabilities | {"update.vibe.v1"})
+        with self.assertRaisesRegex(UpgradeError, "Mosaico Vibe Mode"):
+            await self.install()
+        self.source.fetch_manifest.assert_not_awaited()
+        self.source.download_image.assert_not_awaited()
+        self.assertEqual(self.link.sent, [])
+
+    async def test_vibe_device_is_silent_without_hiding_other_panels(self):
+        app = FirmwareUpdateActions()
+        app._firmware_manifest_url = Mock(return_value="catalog")
+        app._notify_firmware = Mock()
+        app._set_firmware_action = Mock()
+        app._firmware_update_monitor = Mock()
+        app._firmware_update_monitor.presentation.return_value = SimpleNamespace(
+            enabled=True, detail="0.5.0", notification=None)
+        self.link.status = replace(status(target="esp_mosaico"),
+            capabilities=frozenset({"usage.v1", "update.vibe.v1"}), ota=None)
+        app._graph = self.graph
+        self.graph.devices = [self.device]
+        self.assertFalse(app._has_firmware_update_device())
+        app._publish_firmware_actions(self.graph)
+        await app._run_firmware_update("AA")
+        app._firmware_manifest_url.assert_not_called()
+        app._notify_firmware.assert_not_called()
+        app._set_firmware_action.assert_called_once_with("AA", False, None)
+
+        self.graph.devices.append(SimpleNamespace(name="Second", address="BB", update_task=None,
+            manager=SimpleNamespace(connected=True, device_status=status()),
+            session=SimpleNamespace(exclusive_active=False)))
+        self.assertTrue(app._has_firmware_update_device())
+        app._publish_firmware_actions(self.graph)
+        app._firmware_update_monitor.presentation.assert_called_once()
+        app._set_firmware_action.assert_called_with("BB", True, "0.5.0")
+
+    async def test_vibe_reconnect_cannot_confirm_a_ble_upgrade_or_receive_cleanup(self):
+        self.link.statuses[-1] = replace(status(version=self.image.version),
+            capabilities=frozenset({"usage.v1", "update.vibe.v1"}), ota=None)
+        with self.assertRaisesRegex(UpgradeError, "Mosaico Vibe Mode"):
+            await self.install()
+        self.assertEqual(self.link.sent[-1]["cmd"], "char_end")
+
     async def test_download_and_desktop_confirmation_do_not_hold_exclusive_connection(self):
         async def download(image):
             self.assertFalse(self.device.session.exclusive_active)

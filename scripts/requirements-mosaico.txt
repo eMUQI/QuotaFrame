@@ -1,0 +1,3 @@
+-r ../build-mosaico-ideas-utils/mosaico-tools/requirements-ideas.txt
+-r ../build-mosaico-ideas-utils/ESP-Iris/components/esp_iris/tools/requirements.txt
+esptool>=5.3,<6

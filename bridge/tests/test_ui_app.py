@@ -497,7 +497,7 @@ class TrayApplicationUpdateWiringTests(unittest.IsolatedAsyncioTestCase):
             def __init__(self, name: str) -> None:
                 self.name = name
 
-            async def run(self) -> None:
+            async def run(self, _has_eligible_device=None) -> None:
                 started.add(self.name)
 
         class Service:

@@ -90,6 +90,23 @@ TEST_CASE("BLE status reports active OTA progress and error", "[ble_identity]")
     TEST_ASSERT_NOT_NULL(strstr(status, "\"err\":\"link_lost\""));
 }
 
+TEST_CASE("Vibe-managed BLE status retains synchronization without OTA", "[ble_identity]")
+{
+    char status[1024]{};
+    TEST_ASSERT_TRUE(make_status_json(
+        "ESP-Mosaico", true, "overview", "1.2.1-iris.2", "esp_mosaico",
+        OtaSnapshot{}, true, status, sizeof(status), true, true, true,
+        true, FirmwareUpdateChannel::VibeMode));
+    TEST_ASSERT_NOT_NULL(strstr(status, "display.pair.v1"));
+    TEST_ASSERT_NOT_NULL(strstr(status, "update.vibe.v1"));
+    TEST_ASSERT_NULL(strstr(status, "ota.folder.v1"));
+    TEST_ASSERT_NULL(strstr(status, "\"ota\":"));
+    TEST_ASSERT_NOT_NULL(strstr(status, "usage.v1"));
+    TEST_ASSERT_NOT_NULL(strstr(status, "time.sync.v1"));
+    TEST_ASSERT_NOT_NULL(strstr(status, "screen.page.v1"));
+    TEST_ASSERT_NOT_NULL(strstr(status, "\"boot_valid\":true"));
+}
+
 TEST_CASE("BLE status exposes low_power as the OTA error word", "[ble_identity]")
 {
     char status[1024]{};

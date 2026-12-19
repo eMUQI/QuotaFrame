@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "workspace": {
+    "projects_dir": "firmware/targets",
+    "default_project": "firmware/targets/esp_mosaico",
+    "run_dir": "build-mosaico-runs"
+  },
+  "dependencies": {
+    "bsp": "firmware/components/esp-mosaico-bsp",
+    "esp_iris": "build-mosaico-ideas-utils/ESP-Iris"
+  },
+  "build": {"runner": "builtin"},
+  "devices": [{
+    "id": "esp-mosaico",
+    "name": "ESP-Mosaico",
+    "target": "esp32s31",
+    "status": "supported",
+    "default": true,
+    "preview_target": true,
+    "recovery_usb_ids": [{"vid": "303a", "pid": "4002"}]
+  }]
+}

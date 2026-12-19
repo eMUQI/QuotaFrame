@@ -1,0 +1,50 @@
+{
+  "schema": "mosaico-ideas/project-release/1",
+  "project": {
+    "title": "QuotaFrame — AI 编程额度桌面看板",
+    "content_type": "software",
+    "category_id": 30,
+    "boards": [
+      "camera"
+    ],
+    "tags": [
+      "Codex",
+      "Claude",
+      "BLE",
+      "QuotaFrame"
+    ],
+    "external_links": [
+      {
+        "label": "GitHub",
+        "url": "https://github.com/eMUQI/QuotaFrame",
+        "platform": "github"
+      }
+    ]
+  },
+  "website": {
+    "readme": "community/README.md",
+    "covers": [
+      "community/cover.webp"
+    ],
+    "attachments": [
+      "community/LICENSE-NotoSansSC.txt"
+    ]
+  },
+  "device": {
+    "default_locale": "zh-CN",
+    "presentations": {
+      "zh-CN": {
+        "name": "QuotaFrame",
+        "description": "显示 Codex 和 Claude 的用量与重置时间。使用电脑上的 QuotaFrame Bridge 通过 BLE 同步，支持自动旋转与时钟。",
+        "icon": "community/icon.png",
+        "font": "vendor/esp-mosaico-utils/esp-mosaico-vibe-mode/firmware/vibe-mode/ui/fonts/NotoSansSC-Regular.otf"
+      },
+      "en": {
+        "name": "QuotaFrame",
+        "description": "Track AI coding limits and reset times. See Codex and Claude by default. Sync via Bluetooth with QuotaFrame Bridge on your computer.",
+        "icon": "community/icon.png",
+        "font": "vendor/esp-mosaico-utils/esp-mosaico-vibe-mode/firmware/vibe-mode/ui/fonts/NotoSansSC-Regular.otf"
+      }
+    }
+  }
+}

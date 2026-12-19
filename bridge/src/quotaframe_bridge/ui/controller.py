@@ -71,7 +71,7 @@ class TrayController:
         self._shell.set_autostart_checked(checked)
 
     def set_firmware_action(
-        self, label: str, enabled: bool, detail: str
+        self, label: str, enabled: bool, detail: str | None
     ) -> None:
         self._shell.set_firmware_action(label, enabled, detail)
 

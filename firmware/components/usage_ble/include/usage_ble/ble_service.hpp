@@ -6,6 +6,7 @@
 #include "esp_desktop_buddy/folder_push.h"
 #include "esp_desktop_buddy/transport_ble.h"
 #include "usage_ble/app_events.hpp"
+#include "usage_ble/ble_identity.hpp"
 #include "usage_ble/ota_commands.hpp"
 #include "usage_ota/folder_push_sink.hpp"
 #include "usage_ota/session.hpp"
@@ -29,6 +30,7 @@ struct BleServiceConfig {
     bool enable_screen_toggle = false;
     bool enable_screen_page = false;
     bool enable_display_pair = false;
+    FirmwareUpdateChannel update_channel = FirmwareUpdateChannel::Bridge;
 };
 
 /**
@@ -63,17 +65,26 @@ public:
     BleService() = default;
     explicit BleService(OtaSession& ota) : ota_(&ota), ota_commands_(ota) {}
 
-    /** Creates the Buddy core, Folder Push adapter, and secure BLE transport. */
+    /** Creates the Buddy core, secure BLE transport and optional OTA receiver. */
     esp_err_t start(AppEventQueue& queue, const BleServiceConfig& config);
+
+    /** Reports whether the synchronized transport is advertising or connected. */
+    bool boot_ready() const;
 
     /** Call from the app loop after display initialization and the first render. */
     void verify_boot();
+
+    /** Publishes a successful Vibe Mode health confirmation in the BLE status. */
+    void confirm_vibe_boot()
+    {
+        if (update_channel_ == FirmwareUpdateChannel::VibeMode) boot_valid_.store(true);
+    }
 
     /** Handles one validated usage command unless an OTA session is active. */
     esp_desktop_buddy_command_extension_result_t handle_usage(
         const esp_desktop_buddy_command_view_t* request);
 
-    /** Aborts OTA state and rebuilds Folder Push protocol state on success. */
+    /** Aborts OTA state, or returns unsupported when BLE OTA is disabled. */
     esp_desktop_buddy_command_extension_result_t handle_ota_abort(
         const esp_desktop_buddy_command_view_t* request);
 
@@ -106,6 +117,7 @@ private:
     static void transport_trampoline(
         void*, const esp_desktop_buddy_transport_ble_event_t*);
     bool reset_folder_push();
+    bool supports_ble_update() const { return update_channel_ == FirmwareUpdateChannel::Bridge; }
 
     AppEventQueue* queue_ = nullptr;
     UiLocationGetter get_ui_location_ = nullptr;
@@ -124,6 +136,7 @@ private:
     bool enable_screen_toggle_ = false;
     bool enable_screen_page_ = false;
     bool enable_display_pair_ = false;
+    FirmwareUpdateChannel update_channel_ = FirmwareUpdateChannel::Bridge;
     OtaSession* ota_ = nullptr;
     OtaCommandRouter ota_commands_{};
     OtaFolderPushSink ota_folder_sink_{};

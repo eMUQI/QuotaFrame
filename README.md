@@ -34,7 +34,7 @@ The data source handles account sign-in and usage retrieval. Bridge sends only u
 | Waveshare RLCD 4.2 | 400×300 monochrome reflective LCD | KEY / BOOT navigation, clock, usage trends (microSD card required) |
 | MindReset Read Pico | 684×1216 e-paper with 16 grayscale levels | Touchscreen and three keys, clock, auto-rotation, usage trends (microSD card required) |
 
-All devices support Codex / Claude usage display, retain the last usage data when disconnected, and support firmware updates over Bluetooth. See the [device guide](docs/devices.md) for a full feature comparison and control shortcuts.
+All devices display Codex and Claude usage and retain the last data when disconnected. Standard firmware supports Bluetooth updates. The [ESP-Mosaico Ideas edition](firmware/targets/esp_mosaico/README.md#iris-安装与-ble-ota) uses Vibe Mode for updates. See the [device guide](docs/devices.md) for a full feature comparison and control shortcuts.
 
 <p align="center">
   <img src="docs/images/mosaico-and-waveshare.webp" alt="ESP-Mosaico (front) and Waveshare AMOLED 2.16 (back) displaying Codex and Claude usage overviews" width="320">
@@ -64,7 +64,7 @@ Download the package for your platform from [Releases](https://github.com/eMUQI/
 
 Select “Add Device” from the menu and follow the pairing instructions. On Windows, enter the six-digit pairing code shown on the device screen. On macOS, follow the system prompts. Bridge syncs usage automatically after pairing.
 
-See the [Bridge guide](bridge/README.md) for installation and connection troubleshooting. You can start subsequent firmware updates from the Bridge menu; confirmation is required on both the computer and the device.
+See the [Bridge guide](bridge/README.md) for installation and connection troubleshooting. Start standard firmware updates from the Bridge menu and confirm on both the computer and the device.
 
 ## User and Developer Documentation
 

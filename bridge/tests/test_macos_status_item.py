@@ -412,6 +412,16 @@ class IgnoredSurfaceTests(unittest.TestCase):
         current.target()
         self.assertEqual(harness.events, [("firmware", "AA")])
 
+    def test_hidden_firmware_action_removes_only_the_selected_device_row(self):
+        harness = Harness(inline_dispatch=True)
+        shell = harness.shell
+        shell.set_devices((("AA", "Iris Panel", object()), ("BB", "Bridge Panel", object())))
+        shell.set_firmware_action("AA", False, None)
+        shell.set_firmware_action("BB", True, "v1.0.0")
+        titles = harness.menu_titles()
+        self.assertFalse(any(title.startswith("Iris Panel ·") for title in titles))
+        self.assertTrue(any(title.startswith("Bridge Panel ·") for title in titles))
+
     def test_firmware_progress_and_device_changes_keep_native_menu_and_routing(self) -> None:
         harness = Harness(inline_dispatch=False)
         shell = harness.shell

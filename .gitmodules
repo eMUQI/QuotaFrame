@@ -1,0 +1,3 @@
+[submodule "firmware/targets/esp_mosaico/vendor/esp-mosaico-utils"]
+	path = firmware/targets/esp_mosaico/vendor/esp-mosaico-utils
+	url = https://github.com/esp-mosaico/esp-mosaico-utils.git

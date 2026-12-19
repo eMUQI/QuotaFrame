@@ -20,7 +20,7 @@ commits below and [dependencies.lock](dependencies.lock), not the latest branch.
 - Read the [interaction design](../../../docs/design/mosaico-gesture-input.md) for page cycling, wake-only behavior, OK / thumbs-up holds and protected states.
 - Start in [gesture_camera.cpp](main/gesture_camera.cpp) for capture/pin ownership, [gesture_image.cpp](main/gesture_image.cpp) for image orientation, [gesture_tracker.cpp](main/gesture_tracker.cpp) for temporal recognition, and [gesture_input.cpp](main/gesture_input.cpp) for the worker lifecycle. [app_main.cpp](main/app_main.cpp) owns action routing and UI state.
 - Follow the [usage and installation guide](../../../docs/validation/mosaico-gestures.md). Camera gestures are experimental and disabled by default.
-- Preserve the 7 MiB dual-slot layout, default-off capture setting, local-only image processing and existing BSP display fixes. Recheck the current tree and lockfile before changing dependencies; do not edit generated `managed_components` as the source of truth.
+- Preserve the dual-slot layout and its current target-registry capacity, default-off capture setting, local-only image processing and existing BSP display fixes. The Iris layout uses two `0x6f0000` slots after the retained Vibe Mode prefix. Recheck the current tree and lockfile before changing dependencies; do not edit generated `managed_components` as the source of truth.
 
 ## Locked component versions
 

@@ -130,6 +130,14 @@ endmenu
 
 menu "Bluetooth"
 
+config MOSAICO_VIBE_MANAGED
+    bool "Let Vibe Mode manage application updates"
+    default n
+    help
+        Disable BLE firmware updates in the Iris/community build so Vibe Mode
+        retains ownership of application versions and installation receipts.
+        Usage synchronization, pairing and screen control remain available.
+
 config MOSAICO_USAGE_PANEL_BLE_ADVERTISING_PREFIX
     string "BLE advertising name prefix"
     default "QF-Mosaico-"

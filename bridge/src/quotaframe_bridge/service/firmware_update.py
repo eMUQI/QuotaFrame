@@ -74,8 +74,11 @@ class FirmwareUpdateMonitor:
         self._state = "ready"
         return manifest
 
-    async def run(self) -> None:
+    async def run(self, has_eligible_device: Callable[[], bool] = lambda: True) -> None:
         while True:
+            if not has_eligible_device():
+                await self._sleep(self._wait_interval)
+                continue
             await self.check()
             delay = self._interval if self._configured else self._wait_interval
             await self._sleep(delay)

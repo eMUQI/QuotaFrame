@@ -9,11 +9,12 @@
 #include "esp_ota_ops.h"
 #include "esp_system.h"
 #include "esp_timer.h"
-#include "host/ble_hs.h"
-#include "host/ble_gap.h"
 #include "usage_ble/ble_identity.hpp"
 #include "usage_protocol/time_sync.hpp"
 #include "usage_protocol/usage_command.hpp"
+
+// The pinned ESP32-S31 SDK's NimBLE OS headers require a C translation unit.
+extern "C" bool usage_ble_nimble_ready(bool connected);
 
 namespace usage_panel {
 namespace {
@@ -27,6 +28,14 @@ esp_desktop_buddy_command_extension_result_t ack(
     result.reply.n = n;
     result.reply.error = error;
     return result;
+}
+
+esp_desktop_buddy_command_extension_result_t ota_unsupported(
+    const esp_desktop_buddy_command_view_t* request)
+{
+    uint32_t sequence = 0;
+    get_decimal_u32(request, "seq", sequence);
+    return ack(false, sequence, "unsupported");
 }
 
 bool copy_identity(const char* source, char* output, size_t output_size)
@@ -108,13 +117,15 @@ esp_err_t BleService::start(AppEventQueue& queue, const BleServiceConfig& config
     enable_screen_toggle_ = config.enable_screen_toggle;
     enable_screen_page_ = config.enable_screen_page;
     enable_display_pair_ = config.enable_display_pair;
-    ota_commands_.bind(*ota_);
+    update_channel_ = config.update_channel;
+    if (supports_ble_update()) ota_commands_.bind(*ota_);
     const esp_app_desc_t* app = esp_app_get_description();
     if (!make_status_json(
             status_name_, false, "overview",
             app ? app->version : "unknown", target_, ota_->snapshot(),
             enable_time_sync_,
-            status_json_, sizeof(status_json_), enable_screen_toggle_, boot_valid_.load(), enable_screen_page_, enable_display_pair_)) {
+            status_json_, sizeof(status_json_), enable_screen_toggle_, boot_valid_.load(),
+            enable_screen_page_, enable_display_pair_, update_channel_)) {
         return ESP_ERR_INVALID_ARG;
     }
 
@@ -131,7 +142,7 @@ esp_err_t BleService::start(AppEventQueue& queue, const BleServiceConfig& config
             advertising_name_, sizeof(advertising_name_))) {
         return ESP_ERR_INVALID_ARG;
     }
-    if (!ota_folder_sink_.bind(*ota_, target_) || !reset_folder_push()) {
+    if (supports_ble_update() && (!ota_folder_sink_.bind(*ota_, target_) || !reset_folder_push())) {
         return ESP_ERR_NO_MEM;
     }
 
@@ -182,12 +193,17 @@ esp_err_t BleService::start(AppEventQueue& queue, const BleServiceConfig& config
     return err;
 }
 
+bool BleService::boot_ready() const
+{
+    esp_desktop_buddy_transport_ble_state_t link{};
+    if (transport_) esp_desktop_buddy_transport_ble_get_state(transport_, &link);
+    return usage_ble_nimble_ready(link.connected);
+}
+
 void BleService::verify_boot()
 {
     if (boot_valid_.load()) return;
-    esp_desktop_buddy_transport_ble_state_t link{};
-    if (transport_) esp_desktop_buddy_transport_ble_get_state(transport_, &link);
-    if (!ble_hs_synced() || (!ble_gap_adv_active() && !link.connected)) {
+    if (!boot_ready()) {
         if (esp_timer_get_time() >= startup_deadline_us_) {
             ESP_LOGE("boot_check", "BLE startup timed out; restarting unconfirmed application");
             esp_restart();
@@ -234,6 +250,7 @@ esp_desktop_buddy_command_extension_result_t BleService::handle_usage(
 esp_desktop_buddy_command_extension_result_t BleService::handle_ota_abort(
     const esp_desktop_buddy_command_view_t* request)
 {
+    if (!supports_ble_update()) return ota_unsupported(request);
     auto result = ota_commands_.handle_abort(request);
     if (result.reply.ok && !reset_folder_push()) {
         return ack(false, result.reply.n, "folder_push_reset_failed");
@@ -258,7 +275,8 @@ esp_desktop_buddy_status_reply_t BleService::status()
             status_name_, state.encrypted, location,
             app ? app->version : "unknown", target_,
             ota_ ? ota_->snapshot() : OtaSnapshot{}, enable_time_sync_,
-            status_json_, sizeof(status_json_), enable_screen_toggle_, boot_valid_.load(), enable_screen_page_, enable_display_pair_)) {
+            status_json_, sizeof(status_json_), enable_screen_toggle_, boot_valid_.load(),
+            enable_screen_page_, enable_display_pair_, update_channel_)) {
         return esp_desktop_buddy_status_err(
             ESP_ERR_INVALID_ARG, "status_invalid");
     }
@@ -326,7 +344,11 @@ esp_desktop_buddy_command_extension_result_t BleService::folder_push_trampoline(
     const esp_desktop_buddy_command_view_t* request)
 {
     auto* self = static_cast<BleService*>(context);
-    if (!self || !self->folder_push_ || !request) {
+    if (!self || !request) {
+        return ack(false, 0, "folder_push_unavailable");
+    }
+    if (!self->supports_ble_update()) return ota_unsupported(request);
+    if (!self->folder_push_) {
         return ack(false, 0, "folder_push_unavailable");
     }
     const char* command = esp_desktop_buddy_command_view_name(request);

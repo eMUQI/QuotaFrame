@@ -26,6 +26,7 @@ async def install_firmware(graph, device, manifest_url, confirm, progress, *, so
         require_current(connection)
         initial = await manager.query_status()
         require_current(connection)
+        OtaService.require_update_support(initial)
         async with asyncio.timeout(60):
             manifest = await source.fetch_manifest(manifest_url)
             image = manifest.for_target(initial.target, initial.firmware_project)

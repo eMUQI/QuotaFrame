@@ -277,7 +277,7 @@ class TrayApplication(FirmwareUpdateActions):
         return await self._prompt.confirm_firmware(self._firmware_confirmation_text(device, status, image))
 
     def _set_firmware_action(
-        self, label: str, enabled: bool, detail: str
+        self, label: str, enabled: bool, detail: str | None
     ) -> None:
         graph = self._graph
         device = None if graph is None else graph.get(label)

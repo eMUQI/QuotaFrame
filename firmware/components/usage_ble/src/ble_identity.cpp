@@ -67,8 +67,10 @@ bool make_status_json(
     const char* status_name, bool encrypted, const char* ui_location,
     const char* firmware_version, const char* target,
     const OtaSnapshot& ota, bool enable_time_sync,
-    char* output, size_t output_size, bool enable_screen_toggle, bool boot_valid, bool enable_screen_page, bool enable_display_pair)
+    char* output, size_t output_size, bool enable_screen_toggle, bool boot_valid, bool enable_screen_page,
+    bool enable_display_pair, FirmwareUpdateChannel update_channel)
 {
+    const bool enable_ota = update_channel == FirmwareUpdateChannel::Bridge;
     if (!usage_name_valid(status_name) || !firmware_version || strlen(firmware_version) > 31 ||
         !usage_version_valid(firmware_version[0] == 'v' ? firmware_version + 1 : firmware_version) ||
         !target || !output || !output_size) return false;
@@ -85,7 +87,8 @@ bool make_status_json(
     cJSON* caps = cJSON_AddArrayToObject(root, "caps");
     if (caps) {
         cJSON_AddItemToArray(caps, cJSON_CreateString("usage.v1"));
-        cJSON_AddItemToArray(caps, cJSON_CreateString("ota.folder.v1"));
+        if (enable_ota) cJSON_AddItemToArray(caps, cJSON_CreateString("ota.folder.v1"));
+        else cJSON_AddItemToArray(caps, cJSON_CreateString("update.vibe.v1"));
         if (enable_time_sync) cJSON_AddItemToArray(caps, cJSON_CreateString("time.sync.v1"));
         if (enable_screen_toggle) cJSON_AddItemToArray(caps, cJSON_CreateString("screen.toggle.v1"));
         if (enable_display_pair) cJSON_AddItemToArray(caps, cJSON_CreateString("display.pair.v1"));
@@ -95,15 +98,17 @@ bool make_status_json(
     cJSON_AddStringToObject(root, "fw", firmware_version);
     cJSON_AddStringToObject(root, "target", target);
     cJSON_AddBoolToObject(root, "boot_valid", boot_valid);
-    cJSON* state = cJSON_AddObjectToObject(root, "ota");
+    cJSON* state = enable_ota ? cJSON_AddObjectToObject(root, "ota") : nullptr;
     char offset[11], size[11];
     snprintf(offset, sizeof(offset), "%u", static_cast<unsigned>(ota.offset));
     snprintf(size, sizeof(size), "%u", static_cast<unsigned>(ota.size));
-    cJSON_AddStringToObject(state, "phase", phase);
-    cJSON_AddStringToObject(state, "off", offset);
-    cJSON_AddStringToObject(state, "size", size);
-    cJSON_AddStringToObject(state, "err", error);
-    const bool valid = caps && state && cJSON_PrintPreallocated(root, output, output_size, false);
+    if (state) {
+        cJSON_AddStringToObject(state, "phase", phase);
+        cJSON_AddStringToObject(state, "off", offset);
+        cJSON_AddStringToObject(state, "size", size);
+        cJSON_AddStringToObject(state, "err", error);
+    }
+    const bool valid = caps && (!enable_ota || state) && cJSON_PrintPreallocated(root, output, output_size, false);
     cJSON_Delete(root);
     return valid;
 }

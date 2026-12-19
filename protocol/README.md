@@ -71,6 +71,8 @@ Bridge 必须确认 `sec=true`、`protocol=1` 和 `caps` 包含 `usage.v1`。
 
 可选身份字段、OTA 阶段和错误码见[接入契约](open-device-access.md#3-status数据)。
 
+ESP-Mosaico 点子中心版通告 `update.vibe.v1` 和 `usage.v1`，省略 `ota.folder.v1` 与 `ota`。客户端看到 `update.vibe.v1` 时应跳过该设备的固件检查，隐藏更新入口并继续同步用量，即使同时出现 `ota.folder.v1` 也不下发更新或清理命令。设备收到直接 Folder Push 或 `ota_abort` 请求时返回 `unsupported`。该渠道在官方健康确认成功后才设置 `boot_valid=true`。
+
 `boot_valid` 表示本次启动已经完成本地检查：显示初始化与首次渲染完成、主循环运行，且 BLE 已同步并正在广播或已有连接。待确认 OTA 应用还必须成功写入有效状态。Bridge 只有同时观察到同一认领设备的预期项目、target、版本和 `boot_valid=true` 才报告升级成功；不要求电脑在线或发送真实用量才能完成本地启动检查。
 
 ## Screen toggle

@@ -85,6 +85,7 @@ Folder Push total/size、manifest.size、status.protocol、ACK.n保留各自JSON
 | screen.page.v1 | 设备本地上一页/下一页，不要求提供page |
 | display.pair.v1 | 接收 Gemini 用量和双服务显示组合 |
 | ota.folder.v1 | 应用OTA；必须有firmware_project、target、fw、ota |
+| update.vibe.v1 | Vibe Mode 管理更新，优先于 ota.folder.v1。客户端跳过该设备的升级检查和更新命令，保留用量同步。允许省略 ota |
 
 不要求第三方使用Buddy，但必须满足同一线上契约。
 
