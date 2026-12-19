@@ -151,7 +151,7 @@ class MacStatusItemShell:
         }
         self._on_firmware_update = on_firmware_update
         self._on_display_pair = on_display_pair
-        self._firmware_actions: dict[str, tuple[bool, str]] = {}
+        self._firmware_actions: dict[str, tuple[bool, str | None]] = {}
         self._on_toggle_autostart = on_toggle_autostart
         self._state = TrayState.IDLE
         self._info_lines: tuple[str, ...] = STARTING_LINES
@@ -330,6 +330,7 @@ class MacStatusItemShell:
         return tuple(
             (address, name, *self._firmware_actions.get(address, (False, tr("unavailable"))))
             for address, (name, _session) in self._devices.items()
+            if self._firmware_actions.get(address, (False, ""))[1] is not None
         )
 
     def dispatch(self, callback) -> None:
@@ -364,7 +365,7 @@ class MacStatusItemShell:
             self._apply_menu()
         self.dispatch(apply)
 
-    def set_firmware_action(self, label: str, enabled: bool, detail: str) -> None:
+    def set_firmware_action(self, label: str, enabled: bool, detail: str | None) -> None:
         session = self._devices.get(label, ("", None))[1]
         def apply() -> None:
             if label not in self._devices or self._devices.get(label, ("", None))[1] is not session:

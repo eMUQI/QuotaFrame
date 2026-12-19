@@ -21,10 +21,12 @@
 | 用量趋势（48 点 / 30 分钟） | — | — | ✅ 需 FAT microSD 卡 | — |
 | 托盘/菜单栏左键切换时钟（`screen.toggle.v1`） | ✅ | — | ✅ | ✅ |
 | 滚轮翻页（`screen.page.v1`） | ✅ | ✅ | ✅ | ✅ |
-| BLE OTA（`ota.folder.v1`） | ✅ | ✅ | ✅ | ✅ |
-| Web 烧录器 | ✅ | ✅ | ✅ | ✅ |
+| BLE OTA（`ota.folder.v1`） | ✅ | ✅ | ✅ | 仅普通版 |
+| Web 烧录器 | ✅ | ✅ | ✅ | 仅普通版 |
 
 ✅ 已实现；⚠️ 存在使用限制；— 未实现。所有设备都显示短周期与周周期的已用百分比、进度条与重置倒计时。表中的固件能力只描述设备侧；左键切换时钟与滚轮翻页在 Windows 托盘和 macOS 菜单栏都已支持，Windows 与 macOS 都提供固件 OTA 入口，安装需桌面确认及设备物理确认。
+
+ESP-Mosaico 点子中心版由 Vibe Mode 更新，蓝牙用量同步与控制功能保持可用。
 
 ePaper 3.97 与 ESP-Mosaico 的详细说明见 [ePaper 3.97 固件说明](../firmware/targets/waveshare_epaper_397/README.md) 与 [ESP-Mosaico 固件说明](../firmware/targets/esp_mosaico/README.md)。
 

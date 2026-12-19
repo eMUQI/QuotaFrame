@@ -237,6 +237,22 @@ class FirmwareUpdateMonitorTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sleeps, [86400, 86400])
         self.assertEqual(source.manifest_urls, [MANIFEST_URL, MANIFEST_URL])
 
+    async def test_run_waits_for_a_device_eligible_for_bridge_updates(self) -> None:
+        manifest = FirmwareManifest((firmware_image(),))
+        sleeps: list[float] = []
+
+        async def sleep(delay: float) -> None:
+            sleeps.append(delay)
+            if len(sleeps) == 2:
+                raise asyncio.CancelledError
+
+        monitor, source = self.monitor([manifest], sleep=sleep)
+        with self.assertRaises(asyncio.CancelledError):
+            await monitor.run(lambda: bool(sleeps))
+
+        self.assertEqual(sleeps, [5, 86400])
+        self.assertEqual(source.manifest_urls, [MANIFEST_URL])
+
     async def test_run_waits_five_seconds_for_the_first_manifest_url(self) -> None:
         manifest = FirmwareManifest((firmware_image(),))
         urls: list[str | None] = [None, MANIFEST_URL]

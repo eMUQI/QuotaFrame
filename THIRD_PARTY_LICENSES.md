@@ -18,6 +18,14 @@ For ESP Component Registry entries, `Registry license` is the API value for the 
 - SPDX: `Apache-2.0`
 - Copyright/notice: https://github.com/esp-mosaico/esp-mosaico-bsp/blob/392860b1d1a123c3377947074b2af1f600e86c5d/LICENSE
 
+## `esp-mosaico-utils` (Iris application adapter and Ideas tools)
+
+- ESP-Iris device runtime and Ideas host tooling: https://github.com/esp-mosaico/esp-mosaico-utils/tree/f58f4f9e5363f908b17a8e1ea8fdf4dd77561ef1
+- Adapter revision: `be151ae047014e79a9c7ae0092dd203844499003`
+- Source: https://github.com/esp-mosaico/esp-mosaico-utils/tree/be151ae047014e79a9c7ae0092dd203844499003
+- Integration and upstream licensing boundaries: [IRIS_UPSTREAM.md](firmware/targets/esp_mosaico/IRIS_UPSTREAM.md).
+- ESP-Iris: Apache-2.0; Noto Sans SC publication font: SIL Open Font License 1.1. Original notices remain in the pinned submodule. The Ideas archive includes the font notice. The Iris bundle and standard full image exclude Vibe Mode images. QuotaFrame does not relicense the upstream tools or Vibe Mode images.
+
 ## `usb_hs_console`
 
 - Version: `9ea326da1f2a017ba81f1d391862f977b355a03e`

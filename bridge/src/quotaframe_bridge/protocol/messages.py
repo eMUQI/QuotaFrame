@@ -14,6 +14,7 @@ from quotaframe_bridge.domain.models import DisplayPair, Provider, ProviderUsage
 from quotaframe_bridge.protocol.ota_messages import OtaMessageError, OtaStatus, parse_ota_status
 
 PROTOCOL_VERSION = 1
+VIBE_UPDATE_CAPABILITY = "update.vibe.v1"
 MAX_U32 = 0xFFFFFFFF
 # The firmware enforces the same bound as `kMaxInverseClockSkewSeconds`
 # in usage_core/usage_state.hpp; the two must stay equal.

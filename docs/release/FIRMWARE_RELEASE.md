@@ -49,6 +49,8 @@ git push origin v0.6.0
 
 装配器按 registry 的 `image_chip_id` 检查 OTA 镜像内的芯片身份（ESP32-S3 为 9，ESP32-S31 为 32）、项目名和版本，并要求它能放入两个 app 分区；镜像大小不得超过该型号较小的 OTA app 分区，即 registry 的 `ota_partition_bytes`。Folder Push 总传输限额在分区容量之外预留 512 字节给 manifest，Bridge、固件配置与发布装配器保持一致。full 镜像在 `ota_0` 偏移处必须包含相同的 app 字节。`SHA256SUMS.txt` 覆盖所有其他资产，包括 manifest 和许可证。
 
+ESP-Mosaico 的 Iris 社区包由 [package_mosaico.py](../../scripts/package_mosaico.py) 独立生成和官方校验，具体命令与迁移边界见[目标说明](../../firmware/targets/esp_mosaico/README.md#生成社区包)。通用 Release matrix 只提供普通版 OTA/full BIN，沿用原有布局。Iris 应用使用独立的 ESP 项目名和分区表，不能加入普通 OTA 清单。社区 `.irisfw` 与项目 ZIP 由单独的离线步骤生成。
+
 首发基线为 registry 中的全部 target、基础协议 1、`ota.folder.v1` 和各 target 的 `partitions.csv`。OTA 只更新 app，不更新 bootloader 或分区表。改变这些安装条件时需重新决定烧录方式。候选验收应记录源码 commit 和资产 SHA-256；重新构建出的同版本文件不能沿用原字节的验收结论。Windows 与 macOS 均已实现 BLE OTA 菜单；各平台、各目标的实机 OTA 验收范围见 [verification.md](../verification.md)。
 
 维护中的 target 元数据只登记在 `bridge/src/quotaframe_bridge/targets.py`。Release workflow、artifact 名称、manifest target 和装配器都从同一份 registry 派生。

@@ -245,7 +245,7 @@ class PystrayShell:
             current_statuses, _firmware = self._device_menu_state
             return current_statuses.get(label, device_statuses[label])
 
-        def firmware_status(label: str) -> tuple[bool, str]:
+        def firmware_status(label: str) -> tuple[bool, str | None]:
             _statuses, current_firmware = self._device_menu_state
             return current_firmware.get(
                 label, firmware_actions.get(label, (False, tr("unavailable")))
@@ -257,7 +257,7 @@ class PystrayShell:
             )
 
         def firmware_text(label: str) -> Callable[[object], str]:
-            return lambda _item: tr("firmware_detail", detail=firmware_status(label)[1])
+            return lambda _item: tr("firmware_detail", detail=firmware_status(label)[1] or "")
 
         def firmware_enabled(label: str) -> Callable[[object], bool]:
             return lambda _item: firmware_status(label)[0]
@@ -280,6 +280,7 @@ class PystrayShell:
                     firmware_text(label),
                     firmware_action(label),
                     enabled=firmware_enabled(label),
+                    visible=lambda _item: firmware_status(label)[1] is not None,
                 ),
                 item(
                     tr("display_pair"),
@@ -402,11 +403,15 @@ class PystrayShell:
         self._icon.request_publish()
 
     def set_firmware_action(
-        self, label: str, enabled: bool, detail: str
+        self, label: str, enabled: bool, detail: str | None
     ) -> None:
         device_statuses, firmware_actions = self._device_menu_state
         if label in device_statuses:
+            was_visible = firmware_actions.get(label, (False, ""))[1] is not None
             firmware_actions[label] = (enabled, detail)
+            if was_visible != (detail is not None):
+                self._menu_stale = True
+                self._icon.request_publish()
 
     def set_bridge_update_action(self, enabled: bool, detail: str) -> None:
         self._bridge_update_action = (enabled, detail)

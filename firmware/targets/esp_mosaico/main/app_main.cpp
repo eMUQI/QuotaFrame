@@ -22,6 +22,13 @@
 #include "nvs_flash.h"
 #include "sdkconfig.h"
 
+#if CONFIG_MOSAICO_VIBE_MANAGED
+#include "esp_iris.h"
+extern "C" {
+#include "iris_ota_support.h"
+}
+#endif
+
 using namespace usage_panel;
 using namespace usage_panel::mosaico;
 
@@ -120,6 +127,9 @@ const BleServiceConfig ble_config{
     .enable_screen_toggle = true,
     .enable_screen_page = true,
     .enable_display_pair = true,
+#if CONFIG_MOSAICO_VIBE_MANAGED
+    .update_channel = FirmwareUpdateChannel::VibeMode,
+#endif
 };
 
 void ai_button_event(void* /*button_handle*/, void* /*user_data*/)
@@ -167,12 +177,19 @@ bool init_orientation_sensor()
 
 extern "C" void app_main(void)
 {
+#if CONFIG_MOSAICO_VIBE_MANAGED
+    ESP_ERROR_CHECK_WITHOUT_ABORT(esp_iris_boot_probe());
+#endif
     esp_err_t nvs = nvs_flash_init();
     if (nvs == ESP_ERR_NVS_NO_FREE_PAGES || nvs == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         ESP_ERROR_CHECK(nvs_flash_erase());
         nvs = nvs_flash_init();
     }
     ESP_ERROR_CHECK(nvs);
+
+#if CONFIG_MOSAICO_VIBE_MANAGED
+    iris_ota_support_start();
+#endif
 
     ScreenRotation initial_rotation = kFixedRotation;
     OrientationTracker orientation_tracker;
@@ -250,6 +267,9 @@ extern "C" void app_main(void)
     Page page = Page::Overview;
     bool dirty = true;
     bool has_last_render_key = false;
+#if CONFIG_MOSAICO_VIBE_MANAGED
+    bool iris_health_attempted = false;
+#endif
     TimedRenderKey last_render_key{};
     uint64_t last_checked_second = UINT64_MAX;
     OtaSnapshot last_ota{};
@@ -587,7 +607,16 @@ extern "C" void app_main(void)
         }
         last_checked_second = second;
 
+#if CONFIG_MOSAICO_VIBE_MANAGED
+        if (!iris_health_attempted && has_last_render_key && ble.boot_ready()) {
+            iris_health_attempted = true;
+            const esp_err_t health = esp_iris_mark_healthy();
+            if (health == ESP_OK) ble.confirm_vibe_boot();
+            else ESP_ERROR_CHECK_WITHOUT_ABORT(health);
+        }
+#else
         ble.verify_boot();
+#endif
         vTaskDelay(pdMS_TO_TICKS(20));
     }
 }

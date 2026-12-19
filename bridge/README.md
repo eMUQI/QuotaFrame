@@ -80,7 +80,7 @@ Bridge 不在后台下载、自行替换或执行自己的安装包。
 
 固件目录与 Bridge 自身更新独立，启动及每 24 小时检查一次。只有点击设备更新项才下载并校验镜像；确认框显示实际镜像来源。
 
-固件更新菜单只对通告 `ota.folder.v1` 的设备启用；仓库维护的固件目标都通告该能力。各目标的 OTA 实机验收范围见 [verification.md](../docs/verification.md)。
+固件更新菜单只对支持 `ota.folder.v1` 且未声明 `update.vibe.v1` 的设备启用。ESP-Mosaico 点子中心版通过 Vibe Mode 更新。Bridge 静默跳过该设备的固件检查并保留用量同步，其他设备可独立更新。各目标的 OTA 实机验收范围见 [verification.md](../docs/verification.md)。
 
 ## macOS 采集排查
 

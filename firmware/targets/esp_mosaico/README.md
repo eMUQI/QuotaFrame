@@ -1,6 +1,6 @@
 # ESP-Mosaico
 
-乐鑫 ESP-Mosaico 开发板的移植工程，结构遵循 [Hardware Target Porting Guide](../../../docs/PORTING.md)，功能与实机范围见 [verification.md](../../../docs/verification.md)。已登记到 `bridge/src/quotaframe_bridge/targets.py`，进入 CI 与 Release matrix。发布提供 `espressif-esp-mosaico-ota-v<version>.bin` 和 `espressif-esp-mosaico-full-v<version>.bin`；完整镜像从地址 `0x0` 写入。该目标已接入 Web 烧录器，按设备型号选择 ESP-Mosaico 后安装完整镜像。
+乐鑫 ESP-Mosaico 开发板的移植工程，结构遵循 [Hardware Target Porting Guide](../../../docs/PORTING.md)，功能与实机范围见 [verification.md](../../../docs/verification.md)。普通版已登记到 `bridge/src/quotaframe_bridge/targets.py`，进入 CI 与 Release matrix。发布提供 `espressif-esp-mosaico-ota-v<version>.bin` 和 `espressif-esp-mosaico-full-v<version>.bin`；完整镜像从地址 `0x0` 写入。Web 烧录器安装普通版完整镜像，会覆盖已有的 Vibe Mode。点子中心版请见 [Iris 安装与 BLE OTA](#iris-安装与-ble-ota)。
 
 ## 硬件
 
@@ -18,18 +18,72 @@
 
 ## ESP-IDF 版本与 BSP 来源
 
-本目标使用 ESP-IDF v6.1 的 `esp32s31` preview target。BSP 本地快照放宽了上游 SDK 版本约束，并维护显示集成修改；固定提交、原因与同步要求见 [UPSTREAM.md](../../components/esp-mosaico-bsp/UPSTREAM.md)。
+普通版使用 ESP-IDF v6.1 的 `esp32s31` preview target。BSP 本地快照放宽了上游 SDK 版本约束，并维护显示集成修改；固定提交、原因与同步要求见 [UPSTREAM.md](../../components/esp-mosaico-bsp/UPSTREAM.md)。
 
 ```bash
 eim run "idf.py -C firmware/targets/esp_mosaico --preview set-target esp32s31" v6.1
 eim run "idf.py -C firmware/targets/esp_mosaico build" v6.1
 ```
 
-构建产物为 `build/mosaico_usage_panel.bin`，两个 app 分区均为 7 MiB，Folder Push 总传输限额为 7 MiB + 512 字节，额外空间用于 manifest。
+普通版产物为 `build/mosaico_usage_panel.bin`。每个应用槽为 7 MiB，Folder Push 总传输上限为 7,340,544 字节，其中 512 字节预留给 manifest。
+
+## Iris 安装与 BLE OTA
+
+两种固件都支持 BLE 配对、用量、时间同步、显示组合和屏幕控制。安装渠道决定以后的升级方式。
+
+| 项目 | 普通版 | Iris 点子中心版 |
+| --- | --- | --- |
+| 安装 | Web 烧录器或普通 full BIN | 已有兼容 Vibe Mode 时使用 `.irisfw` |
+| 后续更新 | Bridge BLE OTA，双槽轮换 | Vibe Mode 写入 `main_app` 并管理安装记录 |
+| BLE 能力 | `ota.folder.v1` | `update.vibe.v1` |
+| ESP 应用名 | `mosaico_usage_panel` | `mosaico_usage_panel_iris` |
+| 分区表 | [partitions.csv](partitions.csv) | [partitions.iris.csv](partitions.iris.csv) |
+| 应用位置 | `0x10000`、`0x820000` 各 7 MiB | `0x210000`，容量 `0x6f0000`；保留的 `0x900000` 槽不参与 BLE OTA |
+| 应用 NVS | `0x9000` | `0x200000` |
+| 启动与 USB | ESP-IDF bootloader、USB HS Console | 官方系统前缀、Iris USB 与健康回执 |
+
+Iris 版通过 `CONFIG_MOSAICO_VIBE_MANAGED=y` 固定更新渠道。Vibe Mode 的点子中心安装记录绑定版本、布局和镜像摘要，BLE 换槽无法更新这些记录。Bridge 对此设备静默跳过固件检查并隐藏升级入口，混连的普通设备仍可更新。Iris 固件不创建 Folder Push 接收器，收到直接更新命令时返回 `unsupported`。首次渲染完成且 BLE 就绪后，应用调用 `esp_iris_mark_healthy()`，成功后才报告 `boot_valid=true`。
+
+**换渠道前先备份。** 普通版和 Iris 版不能经 BLE 互转。普通 full BIN 会覆盖 Vibe Mode 所在区域。已有 Vibe Mode 的设备请使用官方 System Update 或点子中心安装，避免普通 Web 烧录、`idf.py flash` 或手工写入应用 BIN。`.irisfw` 只含分区表和应用，不提供 bootloader、Vibe Mode、sysmeta 或 NVS。它需要兼容的 ESP-Mosaico 16 MiB、Vibe Mode ≥ 0.2.0、Recovery ABI 2、布局版本 5。普通版或旧系统需先按[官方安装指南](https://mosaico.ai/zh-hans/guide/install)配置兼容基础系统，设置与配对记录可能丢失。
+
+### 生成社区包
+
+在仓库根目录操作。普通版独立构建无需 Iris 子模块。联合打包需要 Python 3.12、支持 libraqm 的 Pillow、EIM v6.1 环境及匹配 Iris SDK 的 RISC-V GCC 16 工具链。固定版本和许可见 [IRIS_UPSTREAM.md](IRIS_UPSTREAM.md)。在新环境中准备依赖，已准备好的目录可复用。
+
+```bash
+git submodule update --init firmware/targets/esp_mosaico/vendor/esp-mosaico-utils
+git clone https://github.com/esp-mosaico/esp-mosaico-utils.git build-mosaico-ideas-utils
+git -C build-mosaico-ideas-utils checkout --detach f58f4f9e5363f908b17a8e1ea8fdf4dd77561ef1
+python3.12 -m venv build-mosaico-env
+build-mosaico-env/bin/python -m pip install -r scripts/requirements-mosaico.txt
+git init build-mosaico-idf
+git -C build-mosaico-idf remote add origin https://github.com/espressif/esp-idf.git
+git -C build-mosaico-idf fetch --depth=1 origin 7b9cc1ac79f865983f59bb8ff3ff43eb74ff1dbe
+git -C build-mosaico-idf checkout --detach FETCH_HEAD
+git -C build-mosaico-idf submodule update --init --depth 1
+```
+
+用 `eim list` 确认环境。下例的 `mosaico-vibe-sdk` 代表已安装的匹配工具链环境。两个构建共用组件下载目录，按顺序执行，分别指定构建目录、配置、锁文件和 SDK。两者使用相同的 SemVer。
+
+```bash
+target=firmware/targets/esp_mosaico
+version=1.3.1-rc.2
+eim run "export IDF_PATH=$PWD/build-mosaico-idf && python $PWD/build-mosaico-idf/tools/idf.py -C $target -B $PWD/$target/build-iris-pinned -D QUOTAFRAME_MOSAICO_IRIS=ON -D SDKCONFIG=build-iris-pinned/sdkconfig -D PROJECT_VER=$version build" mosaico-vibe-sdk
+eim run "idf.py -C $target -D QUOTAFRAME_MOSAICO_IRIS=OFF -D SDKCONFIG=sdkconfig -D PROJECT_VER=$version build" v6.1
+build-mosaico-env/bin/python scripts/package_mosaico.py --output "release/mosaico/$version/paired"
+```
+
+Iris 版从 `build-mosaico-ideas-utils` 引入包含 S31 软件重启修复的 ESP-Iris 组件，应用恢复适配器和参考底座仍来自子模块。若使用其他检出路径，需在 Iris 构建时设置 `-D MOSAICO_IDEAS_UTILS_ROOT=<绝对路径>`，并将同一路径传给打包器的 `--ideas-tools`。
+
+打包器验证两种构建、ESP-Iris 来源和官方产品约束，输出普通版 OTA/full BIN、Iris 固件、社区 ZIP、构建记录与 SHA-256。`--firmware-only` 跳过社区 ZIP 和展示资源生成，仍需上述两个固定版本。此步骤不连接设备或上传项目。
+
+- 网页投稿按[点子中心说明](https://mosaico.ai/zh-hans/faq)在 Iris 固件栏选择 `.irisfw`。将 ZIP 当普通附件上传不会生成安装码。
+- `*-community.zip` 是官方项目工具使用的发布归档，包含同一份 `.irisfw`、封面、说明、许可证及中英文设备展示资源。元数据由 [mosaico-ideas.json](mosaico-ideas.json) 与 [community](community/README.md) 维护。
+- 实机安装与发布前检查见[候选校验记录](../../../docs/validation/mosaico-iris.md)。本地验证不代表线上审核或设备验收。
 
 ## Type-C CDC 自动下载
 
-目标默认启用官方出厂固件的 [USB HS Console 组件](../../components/usb_hs_console/UPSTREAM.md)，
+普通版默认启用官方出厂固件的 [USB HS Console 组件](../../components/usb_hs_console/UPSTREAM.md)，
 通过 Type-C USB OTG 提供 CDC 串口日志和 esptool 自动进入 ROM 下载模式的功能。
 首次安装仍需按住 BOOT 再开机；安装后，应用正常运行时可由电脑触发下载模式。
 USB 复位时串口会重新枚举，必要时重新选择端口。连接日志监视器但不希望重启时使用
@@ -68,7 +122,7 @@ OTA 元数据未被改写。新固件启动后，再次完成应用 CDC → ROM 
 
 一段连续挥动只执行一次，手停稳后再做下一次动作。设置、配对和 OTA 期间暂停手势输入，隐藏预览。触摸和 AI 键继续可用；时钟中摄像头仍工作，开启手势会增加耗电。
 
-亮度、自动时钟超时和相机开关作为一条 NVS 记录保存；记录缺失或无效时关闭相机，亮度和自动时钟超时沿用旧版固件保存的值，没有则使用默认值。模型随代码内嵌应用，在当前双槽分区中共同更新。使用、安装和故障处理见[手势指南](../../../docs/validation/mosaico-gestures.md)，实现结构见[手势设计](../../../docs/design/mosaico-gesture-input.md)，固定版本、参考仓库和模型摘要见 [CAMERA_UPSTREAM.md](CAMERA_UPSTREAM.md)。
+亮度、自动时钟超时和相机开关作为一条 NVS 记录保存；记录缺失或无效时关闭相机，亮度和自动时钟超时沿用旧版固件保存的值，没有则使用默认值。模型内嵌于应用，随当前渠道的固件共同更新。使用、安装和故障处理见[手势指南](../../../docs/validation/mosaico-gestures.md)，实现结构见[手势设计](../../../docs/design/mosaico-gesture-input.md)，固定版本、参考仓库和模型摘要见 [CAMERA_UPSTREAM.md](CAMERA_UPSTREAM.md)。
 
 ### 显示刷新
 

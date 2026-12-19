@@ -34,7 +34,7 @@ flowchart LR
 | Waveshare RLCD 4.2 | 400×300 黑白反射式 LCD | KEY / BOOT 翻页、时钟、用量趋势（需 microSD 卡） |
 | MindReset Read Pico | 684×1216 十六灰阶墨水屏 | 触屏与三枚按键、时钟、自动旋转、用量趋势（需 microSD 卡） |
 
-所有设备均支持 Codex / Claude 用量显示、断连保留最后用量与蓝牙固件更新。完整功能对照及快捷操作见[设备说明](docs/devices.md)。
+所有设备均支持 Codex / Claude 用量显示，断连后保留最后用量。普通固件支持蓝牙更新，[ESP-Mosaico 点子中心版](firmware/targets/esp_mosaico/README.md#iris-安装与-ble-ota)通过 Vibe Mode 更新。完整功能对照及快捷操作见[设备说明](docs/devices.md)。
 
 <p align="center">
   <img src="docs/images/mosaico-and-waveshare.webp" alt="ESP-Mosaico（前）与 Waveshare AMOLED 2.16（后）显示 Codex 和 Claude 用量总览" width="320">
@@ -64,7 +64,7 @@ flowchart LR
 
 在菜单中选择「添加设备」，按提示完成配对。Windows 需输入设备屏幕上的六位配对码；macOS 按系统弹窗操作。配对后 Bridge 会自动同步用量。
 
-安装与连接问题见 [Bridge 说明](bridge/README.md)。日常固件更新可从 Bridge 菜单发起，需在电脑端与设备端分别确认。
+安装与连接问题见 [Bridge 说明](bridge/README.md)。普通版固件更新可从 Bridge 菜单发起，需在电脑端与设备端分别确认。
 
 ## 使用与开发文档
 
